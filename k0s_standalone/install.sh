@@ -156,10 +156,15 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'printf "ERROR: line %s failed (exit %s); inspect the last step above.\n" "$LINENO" "$?" >&2' ERR
 
+download_progress=()
+if [[ -t 2 ]]; then
+  download_progress=(--no-silent --progress-bar)
+fi
+
 for artifact in "${artifacts[@]}"; do
   log "Downloading $artifact: ${artifact_url[$artifact]}"
   http --fail --max-time "$probe_timeout" --output "$tmp/$artifact.sha256" "${checksum_url[$artifact]}" || die "Cannot download ${checksum_url[$artifact]}; run checker_k0s_preflight.sh"
-  http --fail --max-time "$download_timeout" --output "$tmp/$artifact.download" "${artifact_url[$artifact]}" || die "Cannot download ${artifact_url[$artifact]}; run checker_k0s_preflight.sh"
+  http "${download_progress[@]}" --fail --max-time "$download_timeout" --output "$tmp/$artifact.download" "${artifact_url[$artifact]}" || die "Cannot download ${artifact_url[$artifact]}; run checker_k0s_preflight.sh"
   verify_artifact "$artifact" "$tmp/$artifact.download" "$tmp/$artifact.sha256" || die "SHA256 verification failed: $artifact"
 done
 install -m 0755 -- "$tmp/k0s.download" "$tmp/k0s"
